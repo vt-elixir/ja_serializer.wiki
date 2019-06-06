@@ -181,7 +181,7 @@ defmodule MyAppWeb.ArticleControllerTest do
 +          "data" => %{
 +            "type" => "article",
 +            "id" => article.id,
-+            "attributes" => @valid_attrs
++            "attributes" => @update_attrs
 +          }
 +        }
 +
@@ -197,7 +197,17 @@ defmodule MyAppWeb.ArticleControllerTest do
     end
 
     test "renders errors when data is invalid", %{conn: conn, article: article} do
-      conn = put(conn, Routes.article_path(conn, :update, article), article: @invalid_attrs)
+-      conn = put(conn, Routes.article_path(conn, :update, article), article: @invalid_attrs)
++      conn =
++        post conn, Routes.article_path(conn, :update, article),
++        %{
++          "meta" => %{},
++          "data" => %{
++            "type" => "article",
++            "attributes" => @invalid_attrs
++          }
++        }
++
       assert json_response(conn, 422)["errors"] != %{}
     end
   end
