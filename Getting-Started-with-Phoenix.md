@@ -87,3 +87,136 @@ defmodule MyAppWeb.ArticleView do
 +  attributes [:body]
 end
 ```
+
+## Update controller test conn headers
+
+test/my_app_web/controllers/article_controller_test.exs
+
+```diff
+defmodule MyAppWeb.ArticleControllerTest do
+  use MyAppWeb.ConnCase
+
+  alias MyApp.Blog
+  alias MyApp.Blog.Article
+
+  @create_attrs %{
+    body: "some body"
+  }
+  @update_attrs %{
+    body: "some updated body"
+  }
+  @invalid_attrs %{body: nil}
+
+  def fixture(:article) do
+    {:ok, article} = Blog.create_article(@create_attrs)
+    article
+  end
+
+  setup %{conn: conn} do
+-    {:ok, conn: put_req_header(conn, "accept", "application/json")}
++    conn =
++      conn
++      |> put_req_header("accept", "application/vnd.api+json")
++      |> put_req_header("content-type", "application/vnd.api+json")
++
++   {:ok, conn: conn}
+  end
+
+  describe "index" do
+    test "lists all articles", %{conn: conn} do
+      conn = get(conn, Routes.article_path(conn, :index))
+      assert json_response(conn, 200)["data"] == []
+    end
+  end
+
+  describe "create article" do
+    test "renders article when data is valid", %{conn: conn} do
+-      conn = post(conn, Routes.article_path(conn, :create), article: @create_attrs)
++      conn =
++        post conn, Routes.article_path(conn, :create),
++        %{
++          "meta" => %{},
++          "data" => %{
++            "type" => "article",
++            "attributes" => @valid_attrs
++          }
++        }
++
+      assert %{"id" => id} = json_response(conn, 201)["data"]
+
+-      conn = get(conn, Routes.article_path(conn, :show, id))
+-
+-      assert %{
+-               "id" => id,
+-               "body" => "some body"
+-             } = json_response(conn, 200)["data"]
++      assert Repo.get_by(Article, @valid_attrs)
+    end
+
+    test "renders errors when data is invalid", %{conn: conn} do
+-      conn = post(conn, Routes.article_path(conn, :create), article: @invalid_attrs)
++      conn =
++        post conn, Routes.article_path(conn, :create),
++        %{
++          "meta" => %{},
++          "data" => %{
++            "type" => "article",
++            "attributes" => @invalid_attrs
++          }
++        }
++
+      assert json_response(conn, 422)["errors"] != %{}
+    end
+  end
+
+  describe "update article" do
+    setup [:create_article]
+
+    test "renders article when data is valid", %{conn: conn, article: %Article{id: id} = article} do
+-      conn = put(conn, Routes.article_path(conn, :update, article), article: @update_attrs)
++      conn =
++        put conn, Routes.article_pat(conn, :update, article),
++        %{
++          "meta" => %{},
++          "data" => %{
++            "type" => "article",
++            "id" => article.id,
++            "attributes" => @valid_attrs
++          }
++        }
++
+      assert %{"id" => ^id} = json_response(conn, 200)["data"]
+
+-      conn = get(conn, Routes.article_path(conn, :show, id))
+-
+-      assert %{
+-               "id" => id,
+-               "body" => "some updated body"
+-             } = json_response(conn, 200)["data"]
++      assert Repo.get_by(Article, @valid_attrs)
+    end
+
+    test "renders errors when data is invalid", %{conn: conn, article: article} do
+      conn = put(conn, Routes.article_path(conn, :update, article), article: @invalid_attrs)
+      assert json_response(conn, 422)["errors"] != %{}
+    end
+  end
+
+  describe "delete article" do
+    setup [:create_article]
+
+    test "deletes chosen article", %{conn: conn, article: article} do
+      conn = delete(conn, Routes.article_path(conn, :delete, article))
+      assert response(conn, 204)
+
+      assert_error_sent 404, fn ->
+        get(conn, Routes.article_path(conn, :show, article))
+      end
+    end
+  end
+
+  defp create_article(_) do
+    article = fixture(:article)
+    {:ok, article: article}
+  end
+end
