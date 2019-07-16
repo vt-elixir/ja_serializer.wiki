@@ -24,7 +24,7 @@ defmodule MyAppWeb.ArticleController do
   def index(conn, _params) do
     articles = Blog.list_articles()
 -    render(conn, "index.json", articles: articles)
-+    render(conn, "index.json-api", articles: articles)
++    render(conn, "index.json-api", data: articles)
   end
 
   def create(conn, %{"article" => article_params}) do
