@@ -33,14 +33,14 @@ defmodule MyAppWeb.ArticleController do
       |> put_status(:created)
       |> put_resp_header("location", Routes.article_path(conn, :show, article))
 -      |> render("show.json", article: article)
-+      |> render("show.json-api", article: article)
++      |> render("show.json-api", data: article)
     end
   end
 
   def show(conn, %{"id" => id}) do
     article = Blog.get_article!(id)
 -    render(conn, "show.json", article: article)
-+    render(conn, "show.json-api", article: article)
++    render(conn, "show.json-api", data: article)
   end
 
   def update(conn, %{"id" => id, "article" => article_params}) do
@@ -48,7 +48,7 @@ defmodule MyAppWeb.ArticleController do
 
     with {:ok, %Article{} = article} <- Blog.update_article(article, article_params) do
 -      render(conn, "show.json", article: article)
-+      render(conn, "show.json-api", article: article)
++      render(conn, "show.json-api", data: article)
     end
   end
 
